@@ -30,6 +30,12 @@ jobs:
           npm run build
           npx cap add android
 
+      - name: Generate Android App Icon from Icon.png
+        run: |
+          mkdir -p assets
+          cp Icon.png assets/icon.png
+          npx @capacitor/assets generate --android --iconBackgroundColor '#FDFBF7' --iconBackgroundColorDark '#FDFBF7'
+
       - name: Configure Dynamic URL & Back Button in MainActivity
         run: |
           MAIN_ACTIVITY="android/app/src/main/java/com/bostroshoily/app/MainActivity.java"
