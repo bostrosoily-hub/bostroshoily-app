@@ -1,0 +1,18 @@
+{
+  "appId": "com.bostroshoily.app",
+  "appName": "Bostro Shoily",
+  "webDir": "www",
+  "server": {
+    "url": "https://bostroshoily.onrender.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "bostroshoily.onrender.com",
+      "*.onrender.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
