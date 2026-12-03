@@ -1,0 +1,116 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies & Add Android platform
+        run: |
+          npm install
+          npm run build
+          npx cap add android
+
+      - name: Configure Dynamic URL & Back Button in MainActivity
+        run: |
+          MAIN_ACTIVITY="android/app/src/main/java/com/bostroshoily/app/MainActivity.java"
+          cat << 'EOF' > "$MAIN_ACTIVITY"
+          package com.bostroshoily.app;
+
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import org.json.JSONObject;
+
+          public class MainActivity extends BridgeActivity {
+            private static final String CONFIG_URL = "https://raw.githubusercontent.com/bostroshoily-hub/bostroshoily-app/main/app-config.json";
+            private static final String FALLBACK_URL = "https://bostroshoily.onrender.com";
+
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              fetchRemoteUrlAndLoad();
+            }
+
+            private void fetchRemoteUrlAndLoad() {
+              new Thread(() -> {
+                String targetUrl = FALLBACK_URL;
+                try {
+                  URL url = new URL(CONFIG_URL);
+                  HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                  conn.setConnectTimeout(4000);
+                  conn.setReadTimeout(4000);
+                  if (conn.getResponseCode() == 200) {
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                      sb.append(line);
+                    }
+                    reader.close();
+                    JSONObject json = new JSONObject(sb.toString());
+                    String remoteStoreUrl = json.optString("storeUrl", "").trim();
+                    if (remoteStoreUrl.startsWith("https://") || remoteStoreUrl.startsWith("http://")) {
+                      targetUrl = remoteStoreUrl;
+                    }
+                  }
+                  conn.disconnect();
+                } catch (Exception ignored) {
+                }
+
+                final String finalUrl = targetUrl;
+                runOnUiThread(() -> {
+                  WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                  if (webView != null) {
+                    webView.loadUrl(finalUrl);
+                  }
+                });
+              }).start();
+            }
+
+            @Override
+            public void onBackPressed() {
+              WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+              if (webView != null && webView.canGoBack()) {
+                webView.goBack();
+              } else {
+                super.onBackPressed();
+              }
+            }
+          }
+          EOF
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BostroShoily-App-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
