@@ -109,6 +109,29 @@ jobs:
           }
           EOF
 
+      - name: Add microphone permissions to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            python3 - <<'EOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          perms = [
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ]
+
+          for p in perms:
+              if p not in content:
+                  content = content.replace("<application", f"    {p}\n    <application", 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          EOF
+          fi
+
       - name: Build Debug APK
         run: |
           cd android
