@@ -1,3 +1,6 @@
 {
-  "storeUrl": "https://bostroshoily.onrender.com"
+  "storeUrl": "https://bostroshoily.onrender.com",
+  "latestAppVersion": "1.0.1",
+  "updateMessage": "নতুন ভার্সন (v1.0.1) এসেছে! আপডেট ডাউনলোড করুন।",
+  "downloadUrl": "https://github.com/bostrosoily-hub/bostroshoily-app/releases/latest"
 }
