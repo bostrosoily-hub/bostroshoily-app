@@ -42,9 +42,12 @@ jobs:
           cat << 'EOF' > "$MAIN_ACTIVITY"
           package com.bostroshoily.app;
 
+          import android.content.Context;
           import android.os.Bundle;
+          import android.view.inputmethod.InputMethodManager;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
+          import android.webkit.WebViewClient;
           import com.getcapacitor.BridgeActivity;
           import java.io.BufferedReader;
           import java.io.InputStreamReader;
@@ -69,10 +72,27 @@ jobs:
                 webView.setFocusable(true);
                 webView.setFocusableInTouchMode(true);
                 webView.requestFocusFromTouch();
+
                 WebSettings settings = webView.getSettings();
                 settings.setJavaScriptEnabled(true);
                 settings.setDomStorageEnabled(true);
                 settings.setMediaPlaybackRequiresUserGesture(false);
+
+                webView.setWebViewClient(new WebViewClient() {
+                  @Override
+                  public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    view.post(() -> {
+                      view.setFocusable(true);
+                      view.setFocusableInTouchMode(true);
+                      view.requestFocusFromTouch();
+                      InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                      if (imm != null) {
+                        imm.restartInput(view);
+                      }
+                    });
+                  }
+                });
               }
             }
 
