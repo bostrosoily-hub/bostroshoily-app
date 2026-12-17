@@ -36,13 +36,14 @@ jobs:
           cp Icon.png assets/icon.png
           npx @capacitor/assets generate --android --iconBackgroundColor '#FDFBF7' --iconBackgroundColorDark '#FDFBF7'
 
-      - name: Configure Dynamic URL & Back Button in MainActivity
+      - name: Configure Dynamic URL, WebView Input/Audio & Back Button in MainActivity
         run: |
           MAIN_ACTIVITY="android/app/src/main/java/com/bostroshoily/app/MainActivity.java"
           cat << 'EOF' > "$MAIN_ACTIVITY"
           package com.bostroshoily.app;
 
           import android.os.Bundle;
+          import android.webkit.WebSettings;
           import android.webkit.WebView;
           import com.getcapacitor.BridgeActivity;
           import java.io.BufferedReader;
@@ -58,7 +59,18 @@ jobs:
             @Override
             public void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
+              configureWebView();
               fetchRemoteUrlAndLoad();
+            }
+
+            private void configureWebView() {
+              WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+              if (webView != null) {
+                WebSettings settings = webView.getSettings();
+                settings.setJavaScriptEnabled(true);
+                settings.setDomStorageEnabled(true);
+                settings.setMediaPlaybackRequiresUserGesture(false);
+              }
             }
 
             private void fetchRemoteUrlAndLoad() {
@@ -89,6 +101,7 @@ jobs:
 
                 final String finalUrl = targetUrl;
                 runOnUiThread(() -> {
+                  configureWebView();
                   WebView webView = getBridge() != null ? getBridge().getWebView() : null;
                   if (webView != null) {
                     webView.loadUrl(finalUrl);
